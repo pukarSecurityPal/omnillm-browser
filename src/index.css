@@ -1,0 +1,101 @@
+/**
+ * OmniLLM - Global Styles
+ *
+ * Tailwind CSS imports and custom styles
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Custom focus styles */
+*:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Node colors for canvas */
+.node-prompt {
+  @apply bg-prompt;
+}
+
+.node-memory {
+  @apply bg-memory;
+}
+
+.node-instruction {
+  @apply bg-instruction;
+}
+
+.node-context {
+  @apply bg-context;
+}
+
+/* React Flow overrides */
+.react-flow__node {
+  @apply rounded-lg shadow-md;
+}
+
+.react-flow__edge-path {
+  stroke-width: 2;
+}
+
+.react-flow__handle {
+  width: 12px;
+  height: 12px;
+}
+
+/* Drag and drop highlighting */
+.drop-zone-active {
+  @apply ring-2 ring-blue-400 ring-offset-2;
+}
+
+/* Animation for streaming responses */
+@keyframes pulse-dot {
+  0%, 80%, 100% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.streaming-indicator span {
+  animation: pulse-dot 1.4s infinite;
+}
+
+.streaming-indicator span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.streaming-indicator span:nth-child(3) {
+  animation-delay: 0.4s;
+}

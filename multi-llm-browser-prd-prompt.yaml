@@ -1,0 +1,1038 @@
+# ============================================================================
+# PRD GENERATION PROMPT: Multi-LLM Orchestration Browser
+# ============================================================================
+# Target Audience: Claude Code, Google Antigravity, or similar AI coding agents
+# Output: High-fidelity Product Requirements Document
+# ============================================================================
+
+metadata:
+  document_type: "PRD Generation Prompt"
+  version: "1.0"
+  output_format: "Markdown PRD with Mermaid diagrams"
+  target_ai_agents:
+    - "Claude Code"
+    - "Google Antigravity"
+    - "Cursor"
+    - "Windsurf"
+
+# ============================================================================
+# INSTRUCTION BLOCK
+# ============================================================================
+
+instructions: |
+  You are a senior product manager and technical architect. Generate a comprehensive, 
+  implementation-ready PRD for the product described below. The PRD must be detailed 
+  enough that an engineering team can begin development without additional clarification.
+  
+  Requirements for the PRD:
+  1. Use precise technical language—no ambiguity
+  2. Include Mermaid diagrams for architecture, user flows, and data models
+  3. Define every edge case and error state
+  4. Specify exact UI/UX behaviors with wireframe descriptions
+  5. Include acceptance criteria for every feature
+  6. Provide API contracts where applicable
+  7. Address security, privacy, and performance requirements explicitly
+
+# ============================================================================
+# PRODUCT DEFINITION
+# ============================================================================
+
+product:
+  name: "OmniLLM" # Placeholder—replace with actual product name
+  tagline: "One browser. All models. Visual prompt orchestration."
+  
+  core_concept: |
+    A Chromium-based desktop application that serves as a unified interface for 
+    interacting with multiple Large Language Models. Users authenticate once per 
+    provider and can compose prompts by visually connecting them to reusable 
+    memories, instructions, and project contexts via a canvas-based UI. Queries 
+    can be executed across multiple models simultaneously or sequentially, with 
+    responses displayed for comparison.
+
+  target_users:
+    primary:
+      - "Power users who interact with multiple LLMs daily"
+      - "AI researchers comparing model outputs"
+      - "Product managers and founders evaluating LLM capabilities"
+      - "Developers building AI-powered applications"
+    secondary:
+      - "Content creators using AI for writing assistance"
+      - "Consultants who need consistent context across client projects"
+
+  key_value_propositions:
+    - "Eliminate context-switching between LLM tabs/apps"
+    - "Maintain persistent memory and instructions across all models"
+    - "Visual composition eliminates copy-paste of context"
+    - "Side-by-side model comparison for output quality evaluation"
+    - "Project-based organization keeps work contexts separate"
+
+# ============================================================================
+# TECHNICAL ARCHITECTURE
+# ============================================================================
+
+architecture:
+  framework:
+    primary: "Electron" # Alternative: Tauri for smaller binary size
+    reasoning: |
+      Electron chosen for mature Chromium integration, robust WebView handling 
+      for multiple authenticated sessions, and extensive ecosystem. Consider 
+      Tauri migration in v2 for performance optimization.
+    
+  core_components:
+    browser_engine:
+      type: "Chromium via Electron BrowserView"
+      description: |
+        Each LLM provider runs in an isolated BrowserView with:
+        - Separate session/cookie storage per provider
+        - Injected content scripts for prompt submission and response capture
+        - DOM observation for detecting response completion
+      security:
+        - "Process isolation between provider views"
+        - "No cross-origin data leakage"
+        - "Credentials stored in OS keychain (macOS Keychain, Windows Credential Manager)"
+
+    canvas_engine:
+      type: "Custom React Canvas with react-flow or xyflow"
+      description: |
+        Visual workspace where users create prompt compositions by:
+        - Dragging memory/instruction/context nodes onto canvas
+        - Drawing connections (edges) from nodes to a central prompt node
+        - Configuring injection order and formatting per connection
+      libraries:
+        - "xyflow (formerly react-flow) for node/edge rendering"
+        - "zustand for canvas state management"
+        - "framer-motion for animations"
+
+    data_layer:
+      storage_strategy: "Local-first with optional cloud sync"
+      local_storage:
+        engine: "SQLite via better-sqlite3"
+        location: "User's app data directory"
+        encryption: "AES-256 encryption at rest using user-derived key"
+      cloud_sync:
+        provider: "Optional—user connects their own storage (Dropbox, iCloud, or custom S3)"
+        sync_strategy: "CRDT-based conflict resolution"
+        status: "v2 feature—not in initial release"
+
+    prompt_injection_engine:
+      description: |
+        Responsible for assembling the final prompt from:
+        1. User's raw prompt input
+        2. Connected memory nodes (in connection order)
+        3. Connected instruction nodes
+        4. Connected context nodes
+        Output is formatted according to user-defined templates or provider-specific defaults.
+      token_management:
+        strategy: "Warn user when assembled prompt exceeds model's context window"
+        actions:
+          - "Display token count in real-time as connections are made"
+          - "Color-code connections (green/yellow/red) based on token budget"
+          - "Auto-suggest truncation or summarization when over limit"
+        token_limits_reference:
+          ChatGPT_4o: 128000
+          Claude_Opus: 200000
+          Gemini_Pro: 1000000
+          Grok: 131072
+
+# ============================================================================
+# DATA MODELS
+# ============================================================================
+
+data_models:
+  Memory:
+    description: "Persistent facts, preferences, or biographical information"
+    schema:
+      id: "UUID"
+      title: "string (max 100 chars)"
+      content: "string (max 10000 chars)"
+      category: "enum: [personal, professional, preferences, facts, other]"
+      tags: "string[] (max 10 tags)"
+      created_at: "ISO 8601 timestamp"
+      updated_at: "ISO 8601 timestamp"
+      token_count: "integer (computed on save)"
+    examples:
+      - title: "My Role"
+        content: "I am the CEO of SecurityPal, a B2B SaaS company..."
+        category: "professional"
+        tags: ["work", "identity"]
+
+  Instruction:
+    description: "Behavioral directives for how the LLM should respond"
+    schema:
+      id: "UUID"
+      title: "string (max 100 chars)"
+      content: "string (max 5000 chars)"
+      scope: "enum: [global, project, prompt]"
+      priority: "integer (1-10, higher = injected first)"
+      created_at: "ISO 8601 timestamp"
+      updated_at: "ISO 8601 timestamp"
+      token_count: "integer (computed on save)"
+    examples:
+      - title: "Concise Responses"
+        content: "Keep responses under 500 words unless I ask for detail."
+        scope: "global"
+        priority: 5
+
+  Context:
+    description: "Project-specific or task-specific background information"
+    schema:
+      id: "UUID"
+      title: "string (max 100 chars)"
+      content: "string (max 50000 chars)"
+      project_id: "UUID (foreign key to Project)"
+      source_type: "enum: [manual, file_upload, url_import, clipboard]"
+      source_reference: "string (nullable—file path or URL)"
+      created_at: "ISO 8601 timestamp"
+      updated_at: "ISO 8601 timestamp"
+      token_count: "integer (computed on save)"
+    examples:
+      - title: "Q3 Strategy Doc"
+        content: "[Contents of strategy document]"
+        source_type: "file_upload"
+        source_reference: "/Users/pukar/Documents/Q3-Strategy.pdf"
+
+  Project:
+    description: "Container for organizing related contexts, prompts, and canvas layouts"
+    schema:
+      id: "UUID"
+      name: "string (max 50 chars)"
+      description: "string (max 500 chars)"
+      color: "hex color code"
+      icon: "emoji or icon identifier"
+      default_models: "string[] (provider identifiers)"
+      default_canvas_layout_id: "UUID (nullable)"
+      created_at: "ISO 8601 timestamp"
+      updated_at: "ISO 8601 timestamp"
+
+  CanvasLayout:
+    description: "Saved arrangement of nodes and connections for reuse"
+    schema:
+      id: "UUID"
+      name: "string (max 50 chars)"
+      project_id: "UUID (nullable—null means global template)"
+      nodes: "JSON array of node positions and references"
+      edges: "JSON array of edge definitions"
+      created_at: "ISO 8601 timestamp"
+      updated_at: "ISO 8601 timestamp"
+
+  Provider:
+    description: "LLM provider configuration and authentication state"
+    schema:
+      id: "string (e.g., 'openai', 'anthropic', 'google', 'xai')"
+      display_name: "string"
+      logo_path: "string"
+      auth_type: "enum: [browser_session, api_key, oauth]"
+      auth_status: "enum: [authenticated, expired, not_configured]"
+      session_data_path: "string (path to isolated session storage)"
+      default_model: "string (model identifier)"
+      available_models: "string[]"
+      context_window_size: "integer (tokens)"
+      supports_streaming: "boolean"
+      injection_method: "enum: [dom_injection, api_call]"
+
+  PromptExecution:
+    description: "Record of a prompt sent to one or more models"
+    schema:
+      id: "UUID"
+      raw_prompt: "string"
+      assembled_prompt: "string (with all injected context)"
+      connected_memory_ids: "UUID[]"
+      connected_instruction_ids: "UUID[]"
+      connected_context_ids: "UUID[]"
+      target_providers: "string[]"
+      execution_mode: "enum: [parallel, sequential]"
+      responses: "JSON object keyed by provider_id"
+      total_tokens_used: "integer"
+      execution_started_at: "ISO 8601 timestamp"
+      execution_completed_at: "ISO 8601 timestamp"
+
+# ============================================================================
+# FEATURE SPECIFICATIONS
+# ============================================================================
+
+features:
+  # --------------------------------------------------------------------------
+  # FEATURE 1: Multi-Provider Authentication
+  # --------------------------------------------------------------------------
+  - id: "F001"
+    name: "Multi-Provider Authentication"
+    priority: "P0 (Critical)"
+    description: |
+      Users can authenticate with multiple LLM providers through their native 
+      web login flows. Each provider's session is isolated and persistent.
+    
+    supported_providers:
+      - id: "openai"
+        name: "ChatGPT"
+        url: "https://chat.openai.com"
+        auth_method: "Browser session (cookies)"
+      - id: "anthropic"
+        name: "Claude"
+        url: "https://claude.ai"
+        auth_method: "Browser session (cookies)"
+      - id: "google"
+        name: "Gemini"
+        url: "https://gemini.google.com"
+        auth_method: "Browser session (Google OAuth)"
+      - id: "xai"
+        name: "Grok"
+        url: "https://grok.x.ai"
+        auth_method: "Browser session (X/Twitter OAuth)"
+      - id: "local"
+        name: "Local/Open Source (Ollama, LM Studio)"
+        url: "http://localhost:11434 (configurable)"
+        auth_method: "None or API key"
+    
+    user_flow:
+      1: "User opens Settings > Providers"
+      2: "User clicks 'Connect' on desired provider"
+      3: "Embedded BrowserView opens provider's login page"
+      4: "User completes authentication in familiar UI"
+      5: "App detects successful login via URL change or cookie presence"
+      6: "Session cookies stored in isolated partition"
+      7: "Provider status updates to 'Connected' with green indicator"
+    
+    acceptance_criteria:
+      - "Each provider's session persists across app restarts"
+      - "Sessions are isolated—logging out of one doesn't affect others"
+      - "Clear visual indicator of auth status per provider"
+      - "Graceful handling of expired sessions with re-auth prompt"
+      - "Support for 2FA flows within embedded browser"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 2: Memory Management
+  # --------------------------------------------------------------------------
+  - id: "F002"
+    name: "Memory Management"
+    priority: "P0 (Critical)"
+    description: |
+      Users can create, edit, organize, and delete persistent memories that 
+      can be attached to prompts. Memories represent facts about the user 
+      that should persist across conversations.
+    
+    ui_location: "Left sidebar panel, expandable section"
+    
+    capabilities:
+      create:
+        - "Quick-add via keyboard shortcut (Cmd/Ctrl + M)"
+        - "Create from highlighted text in any response"
+        - "Import from file (JSON, CSV, plain text)"
+      organize:
+        - "Drag-and-drop reordering"
+        - "Category assignment"
+        - "Tag-based filtering"
+        - "Search by title or content"
+      edit:
+        - "Inline editing with auto-save"
+        - "Markdown support in content"
+        - "Token count display"
+      delete:
+        - "Single delete with confirmation"
+        - "Bulk delete via multi-select"
+        - "Soft delete with 30-day recovery"
+    
+    acceptance_criteria:
+      - "Memories persist across app restarts"
+      - "Token count updates in real-time during editing"
+      - "Search returns results in <100ms for up to 1000 memories"
+      - "Export all memories to JSON with one click"
+      - "Duplicate detection warns user of similar existing memories"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 3: Instructions Management
+  # --------------------------------------------------------------------------
+  - id: "F003"
+    name: "Instructions Management"
+    priority: "P0 (Critical)"
+    description: |
+      Users can define behavioral instructions that modify how LLMs respond. 
+      Instructions can be global, project-scoped, or prompt-specific.
+    
+    ui_location: "Left sidebar panel, below Memories"
+    
+    instruction_scopes:
+      global:
+        description: "Applied to all prompts unless explicitly excluded"
+        example: "Always respond in bullet points"
+      project:
+        description: "Applied to all prompts within a specific project"
+        example: "Use formal tone for client communications"
+      prompt:
+        description: "One-time instruction for a single prompt"
+        example: "Respond as if you're a skeptical investor"
+    
+    priority_system:
+      description: |
+        Instructions have a priority (1-10). When multiple instructions are 
+        connected, they are injected in priority order (highest first).
+      conflict_resolution: |
+        If two instructions conflict, the higher-priority instruction takes 
+        precedence. User is warned of potential conflicts in canvas view.
+    
+    acceptance_criteria:
+      - "Instructions with priority 10 always appear first in assembled prompt"
+      - "Visual indicator shows instruction scope (globe, folder, or pin icon)"
+      - "User can preview assembled prompt before sending"
+      - "Instructions can be toggled on/off without deletion"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 4: Context Management
+  # --------------------------------------------------------------------------
+  - id: "F004"
+    name: "Context Management"
+    priority: "P0 (Critical)"
+    description: |
+      Users can create rich context blocks containing background information 
+      for specific projects or tasks. Contexts can be manually written or 
+      imported from files/URLs.
+    
+    ui_location: "Left sidebar panel, below Instructions"
+    
+    import_sources:
+      - type: "Manual entry"
+        description: "User types or pastes content directly"
+      - type: "File upload"
+        supported_formats: [".txt", ".md", ".pdf", ".docx", ".json"]
+        processing: "Extract text, preserve structure where possible"
+      - type: "URL import"
+        description: "Fetch and extract main content from web page"
+        processing: "Use readability algorithm to extract article content"
+      - type: "Clipboard"
+        description: "One-click import from system clipboard"
+    
+    organization:
+      - "Contexts belong to Projects (required association)"
+      - "Contexts can be tagged for cross-project discovery"
+      - "Version history maintained for manual edits"
+    
+    acceptance_criteria:
+      - "PDF import extracts text with >95% accuracy"
+      - "URL import handles paywalled content gracefully (shows warning)"
+      - "Large contexts (>50k tokens) show warning and suggest chunking"
+      - "Context preview shows first 500 chars with expand option"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 5: Visual Canvas Prompt Composition
+  # --------------------------------------------------------------------------
+  - id: "F005"
+    name: "Visual Canvas Prompt Composition"
+    priority: "P0 (Critical)"
+    description: |
+      The core differentiating feature. Users compose prompts by visually 
+      connecting a prompt node to memory, instruction, and context nodes 
+      on an infinite canvas. Connections (edges) determine what gets 
+      injected into the final prompt.
+    
+    ui_location: "Main content area (center of app)"
+    
+    canvas_elements:
+      prompt_node:
+        description: "Central node where user types their prompt"
+        appearance: "Rounded rectangle, distinct color (e.g., blue)"
+        behavior:
+          - "Auto-expands as user types"
+          - "Supports multi-line input"
+          - "Shows token count in corner"
+        input_area: "Rich text input with Markdown preview toggle"
+      
+      memory_node:
+        description: "Represents a Memory item from the sidebar"
+        appearance: "Rounded rectangle, purple, shows title + truncated content"
+        behavior:
+          - "Drag from sidebar to canvas to add"
+          - "Click to expand/view full content"
+          - "Shows token count"
+        connection: "Drag from node edge to prompt node"
+      
+      instruction_node:
+        description: "Represents an Instruction item"
+        appearance: "Rounded rectangle, green, shows title + scope badge"
+        behavior: "Same as memory_node"
+      
+      context_node:
+        description: "Represents a Context item"
+        appearance: "Rounded rectangle, orange, shows title + source badge"
+        behavior: "Same as memory_node"
+      
+      connection_edge:
+        description: "Visual line connecting a source node to the prompt node"
+        appearance: "Curved line with arrow, color matches source node type"
+        behavior:
+          - "Drag from source node handle to prompt node"
+          - "Click edge to see injection preview"
+          - "Right-click to set injection order or delete"
+          - "Edge label shows injection order number"
+        properties:
+          injection_order: "Integer determining position in final prompt"
+          injection_format: "enum: [raw, xml_wrapped, markdown_section]"
+    
+    canvas_interactions:
+      pan: "Click and drag on empty canvas area"
+      zoom: "Scroll wheel or pinch gesture"
+      select_multiple: "Shift+click or drag selection box"
+      delete: "Select + Backspace/Delete key"
+      undo_redo: "Cmd/Ctrl + Z / Cmd/Ctrl + Shift + Z"
+      save_layout: "Cmd/Ctrl + S to save current arrangement as template"
+    
+    prompt_assembly_logic:
+      description: |
+        When user clicks "Run", the engine assembles the final prompt:
+        1. Collect all connected nodes
+        2. Sort by injection_order (ascending)
+        3. For each node, format content based on injection_format
+        4. Concatenate: [injected_content] + [user_prompt]
+        5. Validate total tokens against target model's limit
+      
+      injection_formats:
+        raw: "Content inserted as-is"
+        xml_wrapped: |
+          <memory title="[title]">
+          [content]
+          </memory>
+        markdown_section: |
+          ## [title]
+          [content]
+      
+      default_format: "xml_wrapped (most compatible with LLMs)"
+    
+    token_budget_visualization:
+      description: "Real-time visual feedback on token usage"
+      elements:
+        - "Progress bar showing total tokens / model limit"
+        - "Color coding: green (<50%), yellow (50-80%), red (>80%)"
+        - "Per-node token count displayed on each node"
+        - "Warning modal when exceeding limit, with suggestions"
+    
+    acceptance_criteria:
+      - "Canvas supports 100+ nodes without performance degradation"
+      - "Prompt assembly completes in <50ms for typical compositions"
+      - "Undo/redo stack maintains 50 actions"
+      - "Saved layouts restore exactly as saved"
+      - "Canvas state persists if app crashes mid-composition"
+      - "Drag-and-drop from sidebar is intuitive (no tutorial needed)"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 6: Multi-Model Execution
+  # --------------------------------------------------------------------------
+  - id: "F006"
+    name: "Multi-Model Execution"
+    priority: "P0 (Critical)"
+    description: |
+      Users can send the assembled prompt to one or more LLM providers 
+      simultaneously or sequentially. Responses are displayed for easy 
+      comparison.
+    
+    execution_modes:
+      parallel:
+        description: "Send to all selected models at once"
+        use_case: "Quick comparison of model outputs"
+        behavior:
+          - "All requests fire simultaneously"
+          - "Responses stream in as they arrive"
+          - "Completion indicator per model"
+      
+      sequential:
+        description: "Send to models one at a time, in specified order"
+        use_case: "Iterative refinement—feed output of Model A to Model B"
+        behavior:
+          - "User defines execution order"
+          - "Each model waits for previous to complete"
+          - "Option to auto-feed previous response as context"
+      
+      single:
+        description: "Send to one model only"
+        use_case: "Standard single-model interaction"
+        behavior: "Default mode when only one model selected"
+    
+    model_selection_ui:
+      location: "Bottom toolbar of canvas"
+      appearance: "Horizontal row of provider icons with checkboxes"
+      behavior:
+        - "Click icon to toggle selection"
+        - "Drag to reorder (affects sequential execution order)"
+        - "Grayed out if provider not authenticated"
+        - "Tooltip shows model name and context window size"
+    
+    response_display:
+      layout: "Split view with tabs and side-by-side options"
+      modes:
+        tabbed:
+          description: "One tab per model, click to switch"
+          default: true
+        side_by_side:
+          description: "2-3 models visible simultaneously"
+          max_columns: 3
+        diff_view:
+          description: "Semantic diff between two selected responses"
+          implementation: "Highlight unique content per response"
+      
+      response_panel_contents:
+        - "Model name and icon"
+        - "Response content with Markdown rendering"
+        - "Token count (prompt + completion)"
+        - "Latency (time to first token, total time)"
+        - "Copy button, Save to Context button"
+        - "Regenerate button (re-run same prompt)"
+        - "Continue button (append to conversation)"
+    
+    acceptance_criteria:
+      - "Parallel execution starts all requests within 100ms of each other"
+      - "Streaming responses update UI in real-time"
+      - "Failed requests show clear error with retry option"
+      - "Side-by-side view syncs scroll position across panels"
+      - "User can save any response as a new Context item"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 7: Project Management
+  # --------------------------------------------------------------------------
+  - id: "F007"
+    name: "Project Management"
+    priority: "P1 (High)"
+    description: |
+      Users can organize their work into Projects. Each Project has its own 
+      contexts, default models, and saved canvas layouts.
+    
+    ui_location: "Top-left project selector dropdown"
+    
+    project_features:
+      - "Create/rename/delete projects"
+      - "Assign color and icon for visual distinction"
+      - "Set default models (pre-selected when entering project)"
+      - "Project-specific instruction sets"
+      - "Quick switch via keyboard shortcut (Cmd/Ctrl + P)"
+    
+    special_projects:
+      - name: "Personal (Default)"
+        description: "Catch-all project, cannot be deleted"
+      - name: "Quick Prompts"
+        description: "For one-off queries without project context"
+    
+    acceptance_criteria:
+      - "Switching projects loads associated contexts in <200ms"
+      - "Project deletion requires confirmation and moves contexts to trash"
+      - "Projects sync across devices when cloud sync enabled"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 8: Conversation History & Continuity
+  # --------------------------------------------------------------------------
+  - id: "F008"
+    name: "Conversation History & Continuity"
+    priority: "P1 (High)"
+    description: |
+      Track conversation history per model and allow users to continue 
+      previous conversations or start fresh.
+    
+    history_structure:
+      - "Conversations grouped by Project"
+      - "Each conversation tied to specific model(s)"
+      - "Stores: prompt, assembled context, response, timestamp"
+    
+    continuity_options:
+      continue:
+        description: "Append to existing conversation (maintains context)"
+        behavior: "Previous messages sent as conversation history"
+      new_thread:
+        description: "Start fresh conversation with same model"
+        behavior: "Only current canvas composition sent"
+      fork:
+        description: "Branch from specific point in conversation"
+        behavior: "Copy history up to selected message, start new thread"
+    
+    acceptance_criteria:
+      - "History searchable by content and date"
+      - "Export conversation to Markdown or JSON"
+      - "History pagination for conversations with 100+ turns"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 9: Keyboard-First Power User Experience
+  # --------------------------------------------------------------------------
+  - id: "F009"
+    name: "Keyboard-First Power User Experience"
+    priority: "P1 (High)"
+    description: |
+      Comprehensive keyboard shortcuts for all major actions to enable 
+      power users to work without touching the mouse.
+    
+    key_shortcuts:
+      global:
+        - shortcut: "Cmd/Ctrl + N"
+          action: "New prompt (clear canvas)"
+        - shortcut: "Cmd/Ctrl + Enter"
+          action: "Execute prompt"
+        - shortcut: "Cmd/Ctrl + M"
+          action: "Quick-add memory"
+        - shortcut: "Cmd/Ctrl + I"
+          action: "Quick-add instruction"
+        - shortcut: "Cmd/Ctrl + P"
+          action: "Switch project"
+        - shortcut: "Cmd/Ctrl + K"
+          action: "Command palette (search all actions)"
+        - shortcut: "Cmd/Ctrl + 1-9"
+          action: "Switch to model 1-9"
+        - shortcut: "Cmd/Ctrl + Shift + Enter"
+          action: "Execute on all selected models"
+      
+      canvas:
+        - shortcut: "Tab"
+          action: "Cycle focus between nodes"
+        - shortcut: "Space"
+          action: "Toggle node connection to prompt"
+        - shortcut: "Delete/Backspace"
+          action: "Remove selected node from canvas"
+        - shortcut: "Cmd/Ctrl + D"
+          action: "Duplicate selected node"
+    
+    command_palette:
+      trigger: "Cmd/Ctrl + K"
+      features:
+        - "Fuzzy search all actions"
+        - "Recent actions at top"
+        - "Shows keyboard shortcut for each action"
+    
+    acceptance_criteria:
+      - "All P0 features accessible via keyboard"
+      - "Command palette search returns results in <50ms"
+      - "Shortcuts customizable in settings"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 10: Settings & Preferences
+  # --------------------------------------------------------------------------
+  - id: "F010"
+    name: "Settings & Preferences"
+    priority: "P1 (High)"
+    description: "Centralized configuration for app behavior and appearance."
+    
+    settings_categories:
+      general:
+        - "Theme (light, dark, system)"
+        - "Default execution mode (parallel/sequential/single)"
+        - "Default injection format"
+        - "Auto-save interval"
+      
+      providers:
+        - "Per-provider authentication status"
+        - "Default model per provider"
+        - "API key configuration (for API-based access)"
+        - "Custom endpoint URLs (for local models)"
+      
+      canvas:
+        - "Default zoom level"
+        - "Snap to grid toggle"
+        - "Animation speed"
+        - "Node size preferences"
+      
+      privacy:
+        - "Local-only mode (disable all network except LLM calls)"
+        - "Clear all local data"
+        - "Export all data"
+      
+      advanced:
+        - "Token counting model (cl100k_base, etc.)"
+        - "Request timeout duration"
+        - "Max retry attempts"
+    
+    acceptance_criteria:
+      - "Settings changes apply immediately without restart"
+      - "Settings exportable/importable as JSON"
+      - "Reset to defaults option per category"
+
+  # --------------------------------------------------------------------------
+  # FEATURE 11: Subscription & Billing
+  # --------------------------------------------------------------------------
+  - id: "F011"
+    name: "Subscription & Billing"
+    priority: "P0 (Critical for Launch)"
+    description: |
+      Free 7-day trial followed by $19/month subscription. Stripe integration 
+      for payment processing with support for cards, Apple Pay, and Google Pay.
+    
+    pricing:
+      trial_period: "7 days (full feature access)"
+      monthly: "$19/user/month"
+      annual: "$190/year (2 months free)"
+      grace_period: "3 days after trial expires before hard paywall"
+    
+    user_flow:
+      trial:
+        1: "User downloads and launches app"
+        2: "No payment required—full access begins immediately"
+        3: "Day 5: Subtle banner appears 'Trial ends in 2 days'"
+        4: "Day 7: Modal prompts subscription, can dismiss once"
+        5: "Day 10 (grace period end): Soft paywall—can view but not execute prompts"
+      
+      subscription:
+        1: "User clicks 'Subscribe' from banner or Settings"
+        2: "Stripe Checkout opens in embedded webview"
+        3: "User completes payment"
+        4: "App validates subscription via Stripe webhook/API"
+        5: "Full access restored, subscription badge shown in UI"
+      
+      cancellation:
+        1: "User clicks 'Manage Subscription' in Settings"
+        2: "Redirected to Stripe Customer Portal"
+        3: "User cancels—access continues until period end"
+        4: "At period end, reverts to trial-expired state"
+    
+    ui_elements:
+      trial_banner:
+        location: "Top of app, dismissable"
+        variants:
+          - days_remaining: "5-7"
+            style: "Info (blue)"
+            message: "Your free trial ends in X days"
+          - days_remaining: "1-4"
+            style: "Warning (yellow)"
+            message: "Trial ending soon—subscribe to keep access"
+          - days_remaining: "0 (grace)"
+            style: "Urgent (red)"
+            message: "Trial expired—subscribe now"
+      
+      paywall_modal:
+        trigger: "Attempting to execute prompt after grace period"
+        content:
+          - "Value recap: 'You've sent X prompts across Y models'"
+          - "Price: '$19/month or $190/year (save $38)'"
+          - "CTA buttons: 'Subscribe Monthly' / 'Subscribe Annually'"
+          - "Link: 'Not ready? Export your data'"
+      
+      subscription_badge:
+        location: "Bottom-left corner, near user avatar"
+        states:
+          - "PRO" (green badge when subscribed)
+          - "TRIAL: X days" (gray badge during trial)
+    
+    technical_implementation:
+      payment_processor: "Stripe"
+      integration_method: "Stripe Checkout + Customer Portal"
+      subscription_validation: 
+        - "On app launch: validate subscription status via Stripe API"
+        - "Cache status locally with 24-hour TTL"
+        - "Webhook listener for real-time status updates"
+      data_export:
+        description: "Users can export all data even if subscription lapses"
+        formats: ["JSON", "Markdown"]
+    
+    acceptance_criteria:
+      - "Trial countdown accurate to the day"
+      - "Payment completes in <30 seconds end-to-end"
+      - "Subscription status syncs within 5 seconds of payment"
+      - "Canceled users retain access until period end"
+      - "Data export works regardless of subscription status"
+      - "No dark patterns—clear pricing, easy cancellation"
+
+# ============================================================================
+# USER FLOWS (Mermaid Diagrams)
+# ============================================================================
+
+user_flows:
+  - name: "First-Time Setup"
+    mermaid: |
+      flowchart TD
+          A[Launch App] --> B[Welcome Screen]
+          B --> C[Connect First Provider]
+          C --> D{Auth Successful?}
+          D -->|Yes| E[Create First Project]
+          D -->|No| F[Show Error, Retry]
+          F --> C
+          E --> G[Add First Memory]
+          G --> H[Tutorial: Canvas Basics]
+          H --> I[Ready to Use]
+
+  - name: "Compose and Execute Prompt"
+    mermaid: |
+      flowchart TD
+          A[Open Project] --> B[Type Prompt in Canvas]
+          B --> C[Drag Memory Nodes to Canvas]
+          C --> D[Draw Connections to Prompt]
+          D --> E[Add Instruction Nodes]
+          E --> F[Select Target Models]
+          F --> G{Check Token Budget}
+          G -->|Under Limit| H[Click Execute]
+          G -->|Over Limit| I[Warning Modal]
+          I --> J[Remove/Truncate Content]
+          J --> G
+          H --> K{Execution Mode}
+          K -->|Parallel| L[Send to All Models]
+          K -->|Sequential| M[Send to First Model]
+          L --> N[Display Responses Side-by-Side]
+          M --> O[Display First Response]
+          O --> P[Send to Next Model]
+          P --> O
+          N --> Q[Compare/Save/Continue]
+
+  - name: "Save and Reuse Canvas Layout"
+    mermaid: |
+      flowchart TD
+          A[Compose Prompt on Canvas] --> B[Cmd+S to Save Layout]
+          B --> C[Name the Layout]
+          C --> D[Layout Saved to Project]
+          D --> E[Later: Open Project]
+          E --> F[Load Saved Layout]
+          F --> G[All Nodes and Connections Restored]
+          G --> H[Modify Prompt Text Only]
+          H --> I[Execute with Same Context]
+
+# ============================================================================
+# TECHNICAL REQUIREMENTS
+# ============================================================================
+
+technical_requirements:
+  performance:
+    - metric: "App launch time"
+      target: "<3 seconds to interactive"
+    - metric: "Canvas render (100 nodes)"
+      target: "<16ms frame time (60fps)"
+    - metric: "Prompt assembly"
+      target: "<100ms for 50 connected nodes"
+    - metric: "Memory footprint"
+      target: "<500MB RAM with 5 provider sessions"
+    - metric: "Local search (1000 items)"
+      target: "<100ms"
+
+  security:
+    - requirement: "Credential storage"
+      implementation: "OS keychain integration (keytar library)"
+    - requirement: "Session isolation"
+      implementation: "Electron partition per provider"
+    - requirement: "Data at rest"
+      implementation: "AES-256 encryption for SQLite database"
+    - requirement: "No telemetry without consent"
+      implementation: "Explicit opt-in for anonymous usage analytics"
+
+  accessibility:
+    - "Full keyboard navigation"
+    - "Screen reader compatibility (ARIA labels)"
+    - "High contrast theme option"
+    - "Minimum touch target size: 44x44px"
+
+  platform_support:
+    initial_release:
+      - "macOS 12+ (Apple Silicon and Intel)"
+      - "Windows 10+"
+    future:
+      - "Linux (Ubuntu 22.04+)"
+      - "Web version (reduced functionality)"
+
+# ============================================================================
+# MILESTONES & PHASING
+# ============================================================================
+
+milestones:
+  - phase: "MVP (v0.1)"
+    duration: "8 weeks"
+    features:
+      - "F001: Multi-Provider Auth (ChatGPT, Claude only)"
+      - "F002: Memory Management (basic CRUD)"
+      - "F005: Canvas Composition (basic connections)"
+      - "F006: Multi-Model Execution (parallel only, 2 models)"
+    success_criteria:
+      - "10 beta users complete 50+ prompts each"
+      - "No data loss incidents"
+      - "Core flow completable in <60 seconds"
+
+  - phase: "Beta (v0.5)"
+    duration: "6 weeks"
+    features:
+      - "F001: Add Gemini, Grok, local models"
+      - "F003: Instructions Management"
+      - "F004: Context Management (manual + file upload)"
+      - "F006: Add sequential execution"
+      - "F007: Project Management"
+      - "F009: Keyboard shortcuts"
+    success_criteria:
+      - "100 beta users"
+      - "NPS > 40"
+      - "Crash rate < 0.1%"
+
+  - phase: "Launch (v1.0)"
+    duration: "4 weeks"
+    features:
+      - "F004: URL import for contexts"
+      - "F008: Conversation history"
+      - "F010: Full settings panel"
+      - "F011: Subscription & Billing (Stripe integration)"
+      - "Polish: animations, onboarding, help docs"
+    success_criteria:
+      - "Public launch"
+      - "1000 downloads in first week"
+      - "4.5+ star rating"
+      - "5% trial-to-paid conversion in first month"
+
+# ============================================================================
+# PRODUCT DECISIONS (Previously Open Questions)
+# ============================================================================
+
+product_decisions:
+  - id: "Q1"
+    question: "Should we support API-based access in addition to browser sessions?"
+    status: "DECIDED"
+    decision: |
+      Support both browser sessions (default) and API keys (power-user option).
+      Browser sessions for frictionless onboarding; API for reliability and 
+      users who want to use their own API quotas.
+    implementation_notes:
+      - "Settings toggle per provider: 'Use API key instead of browser session'"
+      - "API key stored in OS keychain alongside session credentials"
+      - "Visual indicator shows which auth method is active per provider"
+
+  - id: "Q2"
+    question: "How do we handle rate limiting across providers?"
+    status: "DECIDED"
+    decision: |
+      Implement per-provider rate limit tracking with visual indicators.
+      Auto-throttle when approaching limits. Queue requests if necessary.
+    implementation_notes:
+      - "Track requests per provider in rolling 1-minute and 1-hour windows"
+      - "Yellow warning at 70% of known limit, red at 90%"
+      - "Queue UI shows pending requests when throttled"
+      - "User can override throttle with confirmation ('Send anyway')"
+
+  - id: "Q3"
+    question: "Should canvas layouts be shareable/exportable?"
+    status: "DECIDED - DEFERRED"
+    decision: |
+      v2 feature. Focus on personal use and core value prop first.
+      Sharing introduces complexity (account system, permissions, discovery).
+    future_scope:
+      - "Export layout as JSON file (v1.5)"
+      - "Share via link with optional password (v2)"
+      - "Public template gallery (v2.5)"
+
+  - id: "Q4"
+    question: "Monetization model?"
+    status: "DECIDED"
+    decision: |
+      Free trial for first 7 days of usage, then $19/user/month subscription.
+      This allows users to experience full value before committing, while 
+      the price point reflects power-user positioning and ongoing development costs.
+    implementation_notes:
+      - "Track 'first_launched_at' timestamp per user"
+      - "Show gentle upgrade prompts starting day 5"
+      - "Grace period: 3 additional days after trial expires before hard paywall"
+      - "Payment integration: Stripe (supports Apple Pay, Google Pay)"
+      - "Annual option: $190/year (2 months free) to reduce churn"
+
+# ============================================================================
+# OUTPUT INSTRUCTIONS
+# ============================================================================
+
+output_instructions: |
+  Generate the PRD as a single Markdown document with the following structure:
+  
+  1. Executive Summary (1 paragraph)
+  2. Problem Statement
+  3. Solution Overview
+  4. Target Users & Personas
+  5. Feature Specifications (detailed, with acceptance criteria)
+  6. Technical Architecture (with Mermaid diagrams)
+  7. Data Models (with schema tables)
+  8. User Flows (with Mermaid diagrams)
+  9. Non-Functional Requirements (performance, security, accessibility)
+  10. Milestones & Roadmap
+  11. Product Decisions & Rationale
+  12. Risks & Mitigations
+  13. Appendix: Wireframe Descriptions
+  
+  Use clear headers, tables for specifications, and code blocks for schemas.
+  Every feature must have numbered acceptance criteria.
+  Include Mermaid diagrams inline (```mermaid blocks).

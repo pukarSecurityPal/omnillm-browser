@@ -1,0 +1,492 @@
+# ============================================================================
+# SCAFFOLDING PROMPT: OmniLLM Browser - Initial Project Setup
+# ============================================================================
+# Purpose: Generate complete project skeleton with all boilerplate
+# Prerequisites: PRD.md exists in the project directory
+# Target: Claude Code
+# ============================================================================
+
+metadata:
+  document_type: "Scaffolding Prompt"
+  version: "1.0"
+  estimated_time: "15-30 minutes"
+  output: "Complete Electron + React + TypeScript project skeleton"
+
+# ============================================================================
+# INSTRUCTION BLOCK
+# ============================================================================
+
+instructions: |
+  You are a senior full-stack engineer setting up a new Electron application.
+  
+  Your task: Create a complete, runnable project skeleton for the OmniLLM Browser 
+  application as specified in PRD.md. The skeleton should include all configuration, 
+  boilerplate, and placeholder components—but NOT full feature implementations.
+  
+  Requirements:
+  1. Every file you create must be syntactically valid and the project must compile
+  2. Include detailed comments explaining the purpose of each file/component
+  3. Set up proper TypeScript types from the start
+  4. Follow modern best practices (ES modules, strict TypeScript, etc.)
+  5. The app should launch and show a basic UI when `npm run dev` is executed
+  
+  DO NOT implement full features. Create placeholders with TODO comments 
+  referencing the relevant feature ID from PRD.md (e.g., "// TODO: Implement F001").
+
+# ============================================================================
+# TECHNOLOGY STACK
+# ============================================================================
+
+stack:
+  runtime: "Electron 28+"
+  frontend: "React 18"
+  language: "TypeScript 5.3+"
+  styling: "Tailwind CSS 3.4"
+  state_management: "Zustand 4"
+  canvas: "xyflow (React Flow) 12"
+  database: "better-sqlite3"
+  routing: "React Router 6"
+  forms: "React Hook Form"
+  icons: "Lucide React"
+  build: "Vite + electron-vite"
+  testing: "Vitest + Playwright"
+  linting: "ESLint + Prettier"
+
+# ============================================================================
+# PROJECT STRUCTURE
+# ============================================================================
+
+project_structure:
+  description: |
+    Standard electron-vite structure with clear separation between 
+    main process, preload scripts, and renderer.
+  
+  tree: |
+    omnillm-browser/
+    ├── .github/
+    │   └── workflows/
+    │       └── build.yml              # CI/CD for builds
+    ├── electron/
+    │   ├── main/
+    │   │   ├── index.ts               # Main process entry
+    │   │   ├── window.ts              # Window management
+    │   │   ├── ipc-handlers.ts        # IPC communication handlers
+    │   │   ├── database.ts            # SQLite initialization
+    │   │   ├── keychain.ts            # Credential storage
+    │   │   └── providers/
+    │   │       ├── index.ts           # Provider registry
+    │   │       ├── base-provider.ts   # Abstract provider class
+    │   │       ├── openai.ts          # ChatGPT provider
+    │   │       ├── anthropic.ts       # Claude provider
+    │   │       ├── google.ts          # Gemini provider
+    │   │       ├── xai.ts             # Grok provider
+    │   │       └── local.ts           # Ollama/LM Studio provider
+    │   └── preload/
+    │       └── index.ts               # Preload script (context bridge)
+    ├── src/
+    │   ├── main.tsx                   # React entry point
+    │   ├── App.tsx                    # Root component with routing
+    │   ├── index.css                  # Tailwind imports
+    │   ├── components/
+    │   │   ├── ui/                    # Reusable UI primitives
+    │   │   │   ├── Button.tsx
+    │   │   │   ├── Input.tsx
+    │   │   │   ├── Modal.tsx
+    │   │   │   ├── Dropdown.tsx
+    │   │   │   ├── Badge.tsx
+    │   │   │   ├── Tooltip.tsx
+    │   │   │   └── index.ts
+    │   │   ├── layout/
+    │   │   │   ├── AppShell.tsx       # Main app layout
+    │   │   │   ├── Sidebar.tsx        # Left sidebar
+    │   │   │   ├── Toolbar.tsx        # Bottom toolbar
+    │   │   │   └── Header.tsx         # Top header with project selector
+    │   │   ├── canvas/
+    │   │   │   ├── Canvas.tsx         # Main xyflow canvas
+    │   │   │   ├── PromptNode.tsx     # Central prompt input node
+    │   │   │   ├── MemoryNode.tsx     # Memory item node
+    │   │   │   ├── InstructionNode.tsx
+    │   │   │   ├── ContextNode.tsx
+    │   │   │   ├── ConnectionEdge.tsx # Custom edge with injection order
+    │   │   │   └── TokenBudget.tsx    # Token usage visualization
+    │   │   ├── sidebar/
+    │   │   │   ├── MemoryPanel.tsx    # Memory management panel
+    │   │   │   ├── InstructionPanel.tsx
+    │   │   │   ├── ContextPanel.tsx
+    │   │   │   ├── ItemCard.tsx       # Reusable card for sidebar items
+    │   │   │   └── SearchFilter.tsx   # Search and filter controls
+    │   │   ├── providers/
+    │   │   │   ├── ProviderSelector.tsx    # Model selection in toolbar
+    │   │   │   ├── ProviderStatus.tsx      # Auth status indicator
+    │   │   │   └── ProviderAuthModal.tsx   # Embedded browser for auth
+    │   │   ├── responses/
+    │   │   │   ├── ResponsePanel.tsx       # Response display area
+    │   │   │   ├── ResponseTab.tsx         # Single model response
+    │   │   │   ├── ResponseComparison.tsx  # Side-by-side view
+    │   │   │   └── ResponseActions.tsx     # Copy, save, regenerate
+    │   │   └── settings/
+    │   │       ├── SettingsModal.tsx
+    │   │       ├── GeneralSettings.tsx
+    │   │       ├── ProviderSettings.tsx
+    │   │       ├── CanvasSettings.tsx
+    │   │       └── SubscriptionSettings.tsx
+    │   ├── pages/
+    │   │   ├── Home.tsx               # Main canvas workspace
+    │   │   ├── Settings.tsx           # Settings page
+    │   │   ├── History.tsx            # Conversation history
+    │   │   └── Onboarding.tsx         # First-time user flow
+    │   ├── stores/
+    │   │   ├── index.ts               # Store exports
+    │   │   ├── canvas-store.ts        # Canvas state (nodes, edges)
+    │   │   ├── memory-store.ts        # Memories CRUD
+    │   │   ├── instruction-store.ts   # Instructions CRUD
+    │   │   ├── context-store.ts       # Contexts CRUD
+    │   │   ├── project-store.ts       # Projects management
+    │   │   ├── provider-store.ts      # Provider auth state
+    │   │   ├── execution-store.ts     # Prompt execution state
+    │   │   └── ui-store.ts            # UI state (modals, panels)
+    │   ├── hooks/
+    │   │   ├── useDatabase.ts         # Database operations
+    │   │   ├── useProvider.ts         # Provider interactions
+    │   │   ├── useTokenCount.ts       # Real-time token counting
+    │   │   ├── useKeyboardShortcuts.ts
+    │   │   ├── usePromptAssembly.ts   # Assemble prompt from canvas
+    │   │   └── useSubscription.ts     # Subscription status
+    │   ├── lib/
+    │   │   ├── database/
+    │   │   │   ├── schema.ts          # SQLite schema definitions
+    │   │   │   ├── migrations.ts      # Database migrations
+    │   │   │   └── queries.ts         # Typed query functions
+    │   │   ├── prompt-assembler.ts    # Prompt injection logic
+    │   │   ├── token-counter.ts       # Token counting utilities
+    │   │   ├── encryption.ts          # AES-256 utilities
+    │   │   └── utils.ts               # General utilities
+    │   ├── types/
+    │   │   ├── index.ts               # Type exports
+    │   │   ├── models.ts              # Data model types
+    │   │   ├── canvas.ts              # Canvas-specific types
+    │   │   ├── providers.ts           # Provider types
+    │   │   └── ipc.ts                 # IPC message types
+    │   └── constants/
+    │       ├── providers.ts           # Provider configurations
+    │       ├── shortcuts.ts           # Keyboard shortcuts map
+    │       └── tokens.ts              # Token limits per model
+    ├── resources/
+    │   ├── icon.icns                  # macOS icon
+    │   ├── icon.ico                   # Windows icon
+    │   └── icon.png                   # Linux icon
+    ├── tests/
+    │   ├── unit/
+    │   │   └── prompt-assembler.test.ts
+    │   └── e2e/
+    │       └── onboarding.test.ts
+    ├── .env.example                   # Environment variables template
+    ├── .eslintrc.cjs                  # ESLint config
+    ├── .prettierrc                    # Prettier config
+    ├── .gitignore
+    ├── electron-builder.yml           # Build configuration
+    ├── electron.vite.config.ts        # Vite config for Electron
+    ├── package.json
+    ├── postcss.config.js
+    ├── tailwind.config.js
+    ├── tsconfig.json
+    ├── tsconfig.node.json
+    └── README.md
+
+# ============================================================================
+# KEY FILE SPECIFICATIONS
+# ============================================================================
+
+file_specifications:
+  # --------------------------------------------------------------------------
+  # Package.json
+  # --------------------------------------------------------------------------
+  - file: "package.json"
+    description: "Project manifest with all dependencies"
+    content_requirements:
+      name: "omnillm-browser"
+      version: "0.1.0"
+      main: "out/main/index.js"
+      scripts:
+        dev: "electron-vite dev"
+        build: "electron-vite build"
+        preview: "electron-vite preview"
+        package: "electron-builder"
+        lint: "eslint . --ext .ts,.tsx"
+        test: "vitest"
+        test_e2e: "playwright test"
+      dependencies:
+        - "react@^18.2.0"
+        - "react-dom@^18.2.0"
+        - "react-router-dom@^6.21.0"
+        - "@xyflow/react@^12.0.0"
+        - "zustand@^4.4.0"
+        - "better-sqlite3@^9.2.0"
+        - "keytar@^7.9.0"
+        - "lucide-react@^0.300.0"
+        - "clsx@^2.1.0"
+        - "tailwind-merge@^2.2.0"
+        - "react-hook-form@^7.49.0"
+        - "tiktoken@^1.0.0"  # For token counting
+        - "uuid@^9.0.0"
+      devDependencies:
+        - "electron@^28.0.0"
+        - "electron-vite@^2.0.0"
+        - "electron-builder@^24.9.0"
+        - "typescript@^5.3.0"
+        - "@types/react@^18.2.0"
+        - "@types/react-dom@^18.2.0"
+        - "@types/better-sqlite3@^7.6.0"
+        - "@types/uuid@^9.0.0"
+        - "vite@^5.0.0"
+        - "tailwindcss@^3.4.0"
+        - "postcss@^8.4.0"
+        - "autoprefixer@^10.4.0"
+        - "eslint@^8.56.0"
+        - "prettier@^3.1.0"
+        - "vitest@^1.1.0"
+        - "@playwright/test@^1.40.0"
+
+  # --------------------------------------------------------------------------
+  # Electron Main Process
+  # --------------------------------------------------------------------------
+  - file: "electron/main/index.ts"
+    description: "Main process entry point"
+    requirements:
+      - "Create BrowserWindow with appropriate settings"
+      - "Set up IPC handlers for renderer communication"
+      - "Initialize SQLite database on app ready"
+      - "Handle app lifecycle events (ready, activate, window-all-closed)"
+      - "Set up session partitions for each provider"
+      - "Configure CSP headers"
+
+  - file: "electron/main/database.ts"
+    description: "SQLite database initialization and connection"
+    requirements:
+      - "Initialize database in user data directory"
+      - "Run migrations on startup"
+      - "Export typed database instance"
+      - "Handle encryption key derivation"
+
+  - file: "electron/main/providers/base-provider.ts"
+    description: "Abstract base class for LLM providers"
+    requirements:
+      - "Define interface: authenticate(), sendPrompt(), getStatus()"
+      - "Handle session management"
+      - "Abstract DOM injection methods"
+
+  # --------------------------------------------------------------------------
+  # Preload Script
+  # --------------------------------------------------------------------------
+  - file: "electron/preload/index.ts"
+    description: "Context bridge for secure IPC"
+    requirements:
+      - "Expose typed API to renderer via contextBridge"
+      - "Include methods for: database ops, provider auth, keychain, file system"
+      - "Never expose full Node.js APIs"
+
+  # --------------------------------------------------------------------------
+  # React Entry
+  # --------------------------------------------------------------------------
+  - file: "src/main.tsx"
+    description: "React application entry point"
+    requirements:
+      - "Render App component to root"
+      - "Set up React StrictMode"
+      - "Initialize stores"
+
+  - file: "src/App.tsx"
+    description: "Root component with routing"
+    requirements:
+      - "Set up React Router with routes for Home, Settings, History, Onboarding"
+      - "Wrap with necessary providers (if any)"
+      - "Handle initial loading state"
+
+  # --------------------------------------------------------------------------
+  # Canvas Components
+  # --------------------------------------------------------------------------
+  - file: "src/components/canvas/Canvas.tsx"
+    description: "Main xyflow canvas component"
+    requirements:
+      - "Initialize ReactFlow with custom node types"
+      - "Register MemoryNode, InstructionNode, ContextNode, PromptNode"
+      - "Handle drag-and-drop from sidebar"
+      - "Connect to canvas-store for state"
+      - "Include controls (zoom, pan, minimap)"
+
+  - file: "src/components/canvas/PromptNode.tsx"
+    description: "Central prompt input node"
+    requirements:
+      - "Multi-line text input"
+      - "Token count display"
+      - "Connection handles (target only)"
+      - "Distinct visual styling"
+
+  - file: "src/components/canvas/MemoryNode.tsx"
+    description: "Memory item as draggable node"
+    requirements:
+      - "Display title and truncated content"
+      - "Token count badge"
+      - "Source handle for connections"
+      - "Click to expand details"
+
+  # --------------------------------------------------------------------------
+  # Stores
+  # --------------------------------------------------------------------------
+  - file: "src/stores/canvas-store.ts"
+    description: "Zustand store for canvas state"
+    requirements:
+      - "nodes: Node[] - current nodes on canvas"
+      - "edges: Edge[] - connections between nodes"
+      - "Actions: addNode, removeNode, updateNode, addEdge, removeEdge"
+      - "Computed: assembledPrompt (derived from connections)"
+      - "Persist to localStorage for crash recovery"
+
+  - file: "src/stores/memory-store.ts"
+    description: "Zustand store for memories"
+    requirements:
+      - "memories: Memory[]"
+      - "Actions: create, update, delete, search"
+      - "Sync with SQLite via IPC"
+
+  # --------------------------------------------------------------------------
+  # Types
+  # --------------------------------------------------------------------------
+  - file: "src/types/models.ts"
+    description: "TypeScript types for data models"
+    requirements:
+      - "Match schemas from PRD.md exactly"
+      - "Include: Memory, Instruction, Context, Project, CanvasLayout, Provider, PromptExecution"
+      - "Use branded types for UUIDs"
+
+  - file: "src/types/canvas.ts"
+    description: "Canvas-specific types"
+    requirements:
+      - "NodeData types for each node kind"
+      - "EdgeData with injection_order and injection_format"
+      - "CanvasState type"
+
+  # --------------------------------------------------------------------------
+  # Database Schema
+  # --------------------------------------------------------------------------
+  - file: "src/lib/database/schema.ts"
+    description: "SQLite schema definitions"
+    requirements:
+      - "CREATE TABLE statements for all models"
+      - "Proper indexes for search performance"
+      - "Foreign key constraints"
+      - "Export as SQL strings for migrations"
+
+# ============================================================================
+# IMPLEMENTATION NOTES
+# ============================================================================
+
+implementation_notes:
+  - section: "Electron Security"
+    notes:
+      - "nodeIntegration: false in BrowserWindow"
+      - "contextIsolation: true"
+      - "sandbox: true where possible"
+      - "Use contextBridge for all renderer <-> main communication"
+
+  - section: "Session Isolation"
+    notes:
+      - "Each provider gets its own session partition"
+      - "Pattern: persist:provider-{providerId}"
+      - "Sessions persist across restarts"
+
+  - section: "Canvas Performance"
+    notes:
+      - "Use React.memo for node components"
+      - "Virtualize node list in sidebar for 1000+ items"
+      - "Debounce token counting to avoid lag"
+
+  - section: "Database"
+    notes:
+      - "Run better-sqlite3 in main process only"
+      - "Renderer accesses via IPC"
+      - "Use prepared statements for frequent queries"
+
+# ============================================================================
+# INITIAL UI REQUIREMENTS
+# ============================================================================
+
+initial_ui:
+  description: |
+    When `npm run dev` is run, the app should launch and display:
+    
+    1. A window with the AppShell layout
+    2. Left sidebar with three expandable sections (Memories, Instructions, Contexts)
+       - Each section shows "No items yet. Click + to add." placeholder
+    3. Center area with an empty xyflow canvas
+       - Single PromptNode in the center with placeholder text "Type your prompt..."
+    4. Bottom toolbar showing provider icons (all grayed out with "Not connected")
+    5. Top header with project dropdown showing "Personal" as default
+    
+    All interactive elements should be clickable but show "Coming soon" or 
+    TODO modals when clicked.
+
+# ============================================================================
+# EXECUTION CHECKLIST
+# ============================================================================
+
+execution_checklist:
+  - step: 1
+    action: "Create project directory structure"
+    validation: "All folders exist as specified"
+  
+  - step: 2
+    action: "Create package.json with all dependencies"
+    validation: "`npm install` completes without errors"
+  
+  - step: 3
+    action: "Create TypeScript and build configs"
+    validation: "`npx tsc --noEmit` passes"
+  
+  - step: 4
+    action: "Create Electron main process files"
+    validation: "Main process compiles"
+  
+  - step: 5
+    action: "Create React components and pages"
+    validation: "React app compiles"
+  
+  - step: 6
+    action: "Create Zustand stores with placeholder logic"
+    validation: "Stores initialize without errors"
+  
+  - step: 7
+    action: "Create database schema and migrations"
+    validation: "Database initializes on app start"
+  
+  - step: 8
+    action: "Wire up basic routing and layout"
+    validation: "App renders AppShell on launch"
+  
+  - step: 9
+    action: "Add xyflow canvas with PromptNode"
+    validation: "Canvas renders with draggable node"
+  
+  - step: 10
+    action: "Final validation"
+    validation: "`npm run dev` launches app with full skeleton UI"
+
+# ============================================================================
+# OUTPUT INSTRUCTIONS
+# ============================================================================
+
+output_instructions: |
+  1. Create all files in the project structure exactly as specified
+  2. Ensure every file has appropriate imports and exports
+  3. Add TODO comments with feature IDs (e.g., // TODO [F001]: Implement auth flow)
+  4. Include JSDoc comments for all exported functions and components
+  5. After creating all files, run validation checks:
+     - npm install
+     - npm run lint (fix any issues)
+     - npm run dev (confirm app launches)
+  6. Create a SETUP.md file with:
+     - Prerequisites (Node.js version, etc.)
+     - Installation steps
+     - Development commands
+     - Architecture overview
+     - Next steps for feature implementation
